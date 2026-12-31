@@ -9,7 +9,6 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  RefreshCw,
   Settings,
   Users,
   X,
@@ -25,7 +24,6 @@ const NAV_ITEMS = [
   { to: "/recipients", label: "Recipient Analytics", shortLabel: "People", icon: Users },
   { to: "/branches", label: "Branch Analytics", shortLabel: "Branches", icon: Building2 },
   { to: "/revisions", label: "Revision History", shortLabel: "Revisions", icon: GitBranch },
-  { to: "/sync", label: "Sync Status", shortLabel: "Sync", icon: RefreshCw },
   { to: "/settings", label: "Settings", shortLabel: "Settings", icon: Settings },
 ];
 

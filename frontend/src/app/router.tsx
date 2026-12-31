@@ -27,9 +27,6 @@ const BranchAnalyticsPage = lazy(() =>
 const RevisionHistoryPage = lazy(() =>
   import("@/features/revisions/RevisionHistoryPage").then((m) => ({ default: m.RevisionHistoryPage }))
 );
-const SyncStatusPage = lazy(() =>
-  import("@/features/synchronization/SyncStatusPage").then((m) => ({ default: m.SyncStatusPage }))
-);
 const SettingsPage = lazy(() =>
   import("@/features/settings/SettingsPage").then((m) => ({ default: m.SettingsPage }))
 );
@@ -65,7 +62,6 @@ export const router = createBrowserRouter([
       { path: "recipients", element: <LazyRoute><RecipientAnalyticsPage /></LazyRoute> },
       { path: "branches", element: <LazyRoute><BranchAnalyticsPage /></LazyRoute> },
       { path: "revisions", element: <LazyRoute><RevisionHistoryPage /></LazyRoute> },
-      { path: "sync", element: <LazyRoute><SyncStatusPage /></LazyRoute> },
       { path: "settings", element: <LazyRoute><SettingsPage /></LazyRoute> },
       { path: "*", element: <Navigate to="/" replace /> },
     ],

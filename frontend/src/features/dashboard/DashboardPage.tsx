@@ -173,15 +173,7 @@ export function DashboardPage() {
             <Card>
               <EmptyState
                 title="No AR records imported yet"
-                description="No mock or fabricated figures are displayed. Once historical records are imported from Google Sheets or received via webhook, live KPIs, person-wise counts, and charts will appear here."
-                action={
-                  <Link
-                    to="/sync"
-                    className="inline-flex min-h-[44px] items-center rounded-lg border border-gold-500/40 bg-gold-500/15 px-4 py-2.5 text-xs font-semibold text-gold-300 hover:bg-gold-500/25"
-                  >
-                    Check Sync Status
-                  </Link>
-                }
+                description="No mock or fabricated figures are displayed. Once records are synchronized from Google Sheets, live KPIs, person-wise counts, and charts will appear here."
               />
             </Card>
           ) : (
