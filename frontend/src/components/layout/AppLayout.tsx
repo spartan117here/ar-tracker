@@ -3,7 +3,6 @@ import { NavLink, Outlet } from "react-router-dom";
 import {
   Clock,
   FileText,
-  GitBranch,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -20,7 +19,6 @@ const NAV_ITEMS = [
   { to: "/ar-requests", label: "All AR Requests", shortLabel: "Requests", icon: FileText },
   { to: "/pending", label: "Pending Tracker", shortLabel: "Pending", icon: Clock },
   { to: "/recipients", label: "Recipient Analytics", shortLabel: "People", icon: Users },
-  { to: "/revisions", label: "Revision History", shortLabel: "Revisions", icon: GitBranch },
   { to: "/settings", label: "Settings", shortLabel: "Settings", icon: Settings },
 ];
 
