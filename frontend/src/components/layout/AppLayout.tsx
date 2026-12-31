@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import {
-  Building2,
   Clock,
   FileText,
   GitBranch,
@@ -21,7 +20,6 @@ const NAV_ITEMS = [
   { to: "/ar-requests", label: "All AR Requests", shortLabel: "Requests", icon: FileText },
   { to: "/pending", label: "Pending Tracker", shortLabel: "Pending", icon: Clock },
   { to: "/recipients", label: "Recipient Analytics", shortLabel: "People", icon: Users },
-  { to: "/branches", label: "Branch Analytics", shortLabel: "Branches", icon: Building2 },
   { to: "/revisions", label: "Revision History", shortLabel: "Revisions", icon: GitBranch },
   { to: "/settings", label: "Settings", shortLabel: "Settings", icon: Settings },
 ];
@@ -30,7 +28,6 @@ const BOTTOM_NAV = [
   NAV_ITEMS[0],
   NAV_ITEMS[2],
   NAV_ITEMS[1],
-  NAV_ITEMS[4],
 ];
 
 export function AppLayout() {
@@ -145,7 +142,7 @@ export function AppLayout() {
         aria-label="Mobile quick navigation"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-navy-700/90 bg-navy-950/95 backdrop-blur-md lg:hidden safe-pb"
       >
-        <div className="grid grid-cols-5 items-center px-1 pt-1">
+        <div className="grid grid-cols-4 items-center px-1 pt-1">
           {BOTTOM_NAV.map(({ to, shortLabel, icon: Icon, end }) => (
             <NavLink
               key={to}

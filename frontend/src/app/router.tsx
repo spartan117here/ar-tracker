@@ -21,9 +21,6 @@ const PendingTrackerPage = lazy(() =>
 const RecipientAnalyticsPage = lazy(() =>
   import("@/features/recipient-analytics/RecipientAnalyticsPage").then((m) => ({ default: m.RecipientAnalyticsPage }))
 );
-const BranchAnalyticsPage = lazy(() =>
-  import("@/features/branches/BranchAnalyticsPage").then((m) => ({ default: m.BranchAnalyticsPage }))
-);
 const RevisionHistoryPage = lazy(() =>
   import("@/features/revisions/RevisionHistoryPage").then((m) => ({ default: m.RevisionHistoryPage }))
 );
@@ -60,7 +57,6 @@ export const router = createBrowserRouter([
       { path: "ar-requests/:id", element: <LazyRoute><ARDetailPage /></LazyRoute> },
       { path: "pending", element: <LazyRoute><PendingTrackerPage /></LazyRoute> },
       { path: "recipients", element: <LazyRoute><RecipientAnalyticsPage /></LazyRoute> },
-      { path: "branches", element: <LazyRoute><BranchAnalyticsPage /></LazyRoute> },
       { path: "revisions", element: <LazyRoute><RevisionHistoryPage /></LazyRoute> },
       { path: "settings", element: <LazyRoute><SettingsPage /></LazyRoute> },
       { path: "*", element: <Navigate to="/" replace /> },

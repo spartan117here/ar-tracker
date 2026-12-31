@@ -137,17 +137,14 @@ export function ARRequestsPage() {
                     <Card className="p-4 active:bg-navy-800/80 transition-colors">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-bold text-gold-300">{item.request_number}</span>
-                            <span className="text-[11px] text-slate-500">Rev {item.revision_number}</span>
-                          </div>
-                          {item.branch_name && (
-                            <p className="mt-0.5 text-xs text-slate-300">{item.branch_name}</p>
-                          )}
+                          <span className="text-sm font-bold text-gold-300">AR #{item.request_number}</span>
                         </div>
                         <Badge tone={statusBadgeTone(item.overall_status)}>{item.overall_status}</Badge>
                       </div>
-                      <p className="mt-2 truncate text-xs text-slate-400">From: {item.requestor_email}</p>
+                      <p className="mt-1.5 truncate text-xs text-slate-400">From: {item.requestor_email}</p>
+                      {item.submitted_at && (
+                        <p className="mt-0.5 text-[11px] text-slate-500">{formatDateTime(item.submitted_at)}</p>
+                      )}
                       <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-navy-700/60 pt-2.5 text-xs">
                         <span className="truncate text-slate-200">
                           {item.current_pending_recipients.length
@@ -170,13 +167,11 @@ export function ARRequestsPage() {
                     <thead className="border-b border-navy-700 bg-navy-900/60 text-[11px] uppercase tracking-wider text-slate-400">
                       <tr>
                         <th className="px-4 py-3">AR #</th>
-                        <th className="px-4 py-3">Rev</th>
                         <th className="px-4 py-3">Requestor</th>
                         <th className="px-4 py-3">Submitted</th>
                         <th className="px-4 py-3">Status</th>
                         <th className="px-4 py-3">Pending With</th>
                         <th className="px-4 py-3">Pending</th>
-                        <th className="px-4 py-3">Updated</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-navy-700/50">
@@ -187,9 +182,8 @@ export function ARRequestsPage() {
                               {item.request_number}
                             </Link>
                           </td>
-                          <td className="px-4 py-3 text-slate-300">{item.revision_number}</td>
                           <td className="px-4 py-3 text-slate-300">{item.requestor_email}</td>
-                          <td className="px-4 py-3 text-slate-400">{formatDate(item.submitted_at)}</td>
+                          <td className="px-4 py-3 text-slate-400">{formatDateTime(item.submitted_at)}</td>
                           <td className="px-4 py-3">
                             <Badge tone={statusBadgeTone(item.overall_status)}>{item.overall_status}</Badge>
                           </td>
@@ -201,7 +195,6 @@ export function ARRequestsPage() {
                           <td className="px-4 py-3 font-medium text-gold-300">
                             {formatDays(item.max_pending_days)}
                           </td>
-                          <td className="px-4 py-3 text-slate-400">{formatDateTime(item.updated_at)}</td>
                         </tr>
                       ))}
                     </tbody>

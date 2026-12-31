@@ -161,9 +161,11 @@ export function PendingTrackerPage() {
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-gold-300">{p.recipient_email}</p>
-                      <p className="mt-0.5 text-xs text-slate-400">
-                        Oldest: {formatDays(p.oldest_pending_days)} · Avg: {formatDays(p.average_pending_days)}
-                      </p>
+                      {p.pending_count > 0 && p.oldest_pending_days !== null && (
+                        <p className="mt-0.5 text-xs text-slate-400">
+                          Oldest: {formatDays(p.oldest_pending_days)}
+                        </p>
+                      )}
                     </div>
                     <Badge tone={p.pending_count > 0 ? "gold" : "slate"}>{p.pending_count}</Badge>
                   </button>
@@ -177,7 +179,6 @@ export function PendingTrackerPage() {
                       <th className="px-4 py-3">Pending ARs</th>
                       <th className="px-4 py-3">Completed</th>
                       <th className="px-4 py-3">Oldest Pending</th>
-                      <th className="px-4 py-3">Avg Pending</th>
                       <th className="px-4 py-3">Roles</th>
                     </tr>
                   </thead>
@@ -196,7 +197,6 @@ export function PendingTrackerPage() {
                         </td>
                         <td className="px-4 py-3 text-emerald-300">{p.completed_count}</td>
                         <td className="px-4 py-3 text-slate-300">{formatDays(p.oldest_pending_days)}</td>
-                        <td className="px-4 py-3 text-slate-300">{formatDays(p.average_pending_days)}</td>
                         <td className="px-4 py-3 text-slate-400">
                           {Object.entries(p.role_distribution)
                             .map(([r, c]) => `${r} (${c})`)
