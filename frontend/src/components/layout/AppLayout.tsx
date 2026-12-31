@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet } from "react-router-dom";
 import {
-  AlertTriangle,
   Building2,
   Clock,
   FileText,
@@ -131,27 +130,10 @@ export function AppLayout() {
               Executive Approval Monitoring · <span className="text-slate-200">Live PostgreSQL API</span>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <Badge tone="slate" className="hidden sm:inline-flex">
-              Google Sheets (read-only)
-            </Badge>
-            <Badge tone="gold" className="capitalize lg:hidden">
-              {user?.role}
-            </Badge>
+          <div className="hidden shrink-0 items-center gap-2 sm:flex">
+            <Badge tone="slate">Google Sheets (read-only)</Badge>
           </div>
         </header>
-
-        {user?.must_change_password && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200 lg:px-8">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
-              <span>Initial password in use. Change your password before production use.</span>
-            </div>
-            <Link to="/settings" className="font-semibold text-gold-300 underline hover:text-gold-200">
-              Change Password
-            </Link>
-          </div>
-        )}
 
         <main className="mx-auto w-full max-w-[1440px] flex-1 px-3.5 py-4 pb-24 sm:px-6 sm:py-6 lg:px-8 lg:pb-8">
           <Outlet />

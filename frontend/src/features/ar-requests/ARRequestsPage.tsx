@@ -174,7 +174,9 @@ export function ARRequestsPage() {
                             <span className="text-sm font-bold text-gold-300">{item.request_number}</span>
                             <span className="text-[11px] text-slate-500">Rev {item.revision_number}</span>
                           </div>
-                          <p className="mt-0.5 text-xs text-slate-300">{item.branch_name ?? "Unmapped"}</p>
+                          {item.branch_name && (
+                            <p className="mt-0.5 text-xs text-slate-300">{item.branch_name}</p>
+                          )}
                         </div>
                         <Badge tone={statusBadgeTone(item.overall_status)}>{item.overall_status}</Badge>
                       </div>
@@ -221,7 +223,7 @@ export function ARRequestsPage() {
                             </Link>
                           </td>
                           <td className="px-4 py-3 text-slate-300">{item.revision_number}</td>
-                          <td className="px-4 py-3 text-slate-300">{item.branch_name ?? "Unmapped"}</td>
+                          <td className="px-4 py-3 text-slate-300">{item.branch_name ?? "—"}</td>
                           <td className="px-4 py-3 text-slate-300">{item.requestor_email}</td>
                           <td className="px-4 py-3 text-slate-400">{formatDate(item.submitted_at)}</td>
                           <td className="px-4 py-3">

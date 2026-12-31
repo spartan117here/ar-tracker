@@ -73,10 +73,12 @@ export function ARDetailPage() {
             <p className="text-[11px] text-slate-400">ID: {ar.requestor_participant_id}</p>
           )}
         </div>
-        <div>
-          <p className="text-[11px] uppercase tracking-wider text-slate-500">Branch</p>
-          <p className="mt-1 text-sm font-medium text-slate-100">{ar.branch_name ?? "Unmapped"}</p>
-        </div>
+        {ar.branch_name && (
+          <div>
+            <p className="text-[11px] uppercase tracking-wider text-slate-500">Branch</p>
+            <p className="mt-1 text-sm font-medium text-slate-100">{ar.branch_name}</p>
+          </div>
+        )}
         <div>
           <p className="text-[11px] uppercase tracking-wider text-slate-500">Submitted At</p>
           <p className="mt-1 text-sm font-medium text-slate-100">{formatDateTime(ar.submitted_at)}</p>

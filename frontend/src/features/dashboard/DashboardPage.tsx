@@ -120,9 +120,11 @@ export function DashboardPage() {
                     </div>
                     <p className="mt-1 truncate text-sm font-semibold text-slate-100">
                       {data.oldest_outstanding_request.request_number}
-                      <span className="ml-2 text-xs font-normal text-slate-400">
-                        {data.oldest_outstanding_request.branch_name ?? "Unmapped"}
-                      </span>
+                      {data.oldest_outstanding_request.branch_name && (
+                        <span className="ml-2 text-xs font-normal text-slate-400">
+                          {data.oldest_outstanding_request.branch_name}
+                        </span>
+                      )}
                     </p>
                     <p className="truncate text-xs text-slate-400">
                       {data.oldest_outstanding_request.requestor_email}
