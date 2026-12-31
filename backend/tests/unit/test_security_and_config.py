@@ -56,3 +56,17 @@ def test_login_and_change_password_schemas():
 
     cp = ChangePasswordRequest(current_password="old", new_password="NewStrongPassword1!")
     assert len(cp.new_password) >= 8
+
+
+def test_production_requires_non_localhost_database_url():
+    import pytest
+    from app.config import Settings
+
+    with pytest.raises(ValueError, match="DATABASE_URL"):
+        Settings(ENVIRONMENT="production", DATABASE_URL="postgresql://u:p@localhost:5432/db")
+
+    with pytest.raises(ValueError, match="DATABASE_URL"):
+        Settings(ENVIRONMENT="production", DATABASE_URL="")
+
+    valid = Settings(ENVIRONMENT="production", DATABASE_URL="postgres://u:p@postgres.railway.internal:5432/railway")
+    assert valid.DATABASE_URL == "postgresql+psycopg://u:p@postgres.railway.internal:5432/railway"

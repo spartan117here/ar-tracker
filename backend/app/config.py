@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,10 +24,10 @@ class Settings(BaseSettings):
         case_sensitive=False,
         extra="ignore",
     )
-
+    #git--reabse (effect)
     # App
     APP_NAME: str = "PSM AR Tracker API"
-    APP_VERSION: str = "0.1.0"
+    APP_VERSION: str = "0 .1.0"
     ENVIRONMENT: Literal["development", "staging", "production", "test"] = "development"
     LOG_LEVEL: str = "INFO"
     DEBUG: bool = False
@@ -75,6 +75,18 @@ class Settings(BaseSettings):
     @classmethod
     def _normalize_db_url(cls, value: str) -> str:
         return normalize_database_url(value)
+
+    @model_validator(mode="after")
+    def _validate_production_database_url(self) -> "Settings":
+        if self.ENVIRONMENT == "production":
+            url = (self.DATABASE_URL or "").strip()
+            lower = url.lower()
+            if not url or "localhost" in lower or "127.0.0.1" in lower or "change_me_local_dev_password" in lower:
+                raise ValueError(
+                    "DATABASE_URL must be explicitly set to a valid PostgreSQL connection string in production "
+                    "(cannot be empty or fall back to localhost)."
+                )
+        return self
 
     @property
     def cors_origins_list(self) -> list[str]:
