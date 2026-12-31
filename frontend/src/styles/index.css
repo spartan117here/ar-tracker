@@ -30,3 +30,19 @@
 .safe-pb {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
+
+.date-input-dark,
+input[type="date"] {
+  color-scheme: dark;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.82) sepia(0.25) saturate(1.8) hue-rotate(5deg);
+  cursor: pointer;
+  opacity: 0.85;
+  transition: opacity 0.15s ease;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}

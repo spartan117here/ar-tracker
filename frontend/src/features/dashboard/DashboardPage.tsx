@@ -13,13 +13,13 @@ import {
   YAxis,
 } from "recharts";
 import { AlertTriangle, CheckCircle2, ChevronRight, Clock, FileText, Hourglass, XCircle } from "lucide-react";
+import { DateRangePicker } from "@/components/filters/DateRangePicker";
 import {
   Badge,
   Card,
   CardHeader,
   EmptyState,
   ErrorBanner,
-  Input,
   KpiCard,
   SkeletonCard,
 } from "@/components/ui/Primitives";
@@ -37,8 +37,8 @@ export function DashboardPage() {
     queryKey: ["dashboard-overview", dateFrom, dateTo],
     queryFn: () =>
       arService.getOverview({
-        date_from: dateFrom ? new Date(dateFrom).toISOString() : undefined,
-        date_to: dateTo ? new Date(dateTo).toISOString() : undefined,
+        date_from: dateFrom ? new Date(`${dateFrom}T00:00:00`).toISOString() : undefined,
+        date_to: dateTo ? new Date(`${dateTo}T23:59:59.999`).toISOString() : undefined,
       }),
   });
 
@@ -56,22 +56,14 @@ export function DashboardPage() {
             Mobile-first priority view of pending ARs and bottlenecks.
           </p>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
-          <Input
-            type="date"
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-            className="sm:w-40"
-            aria-label="Date from"
-          />
-          <Input
-            type="date"
-            value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
-            className="sm:w-40"
-            aria-label="Date to"
-          />
-        </div>
+        <DateRangePicker
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          onChange={(from, to) => {
+            setDateFrom(from);
+            setDateTo(to);
+          }}
+        />
       </div>
 
       {isLoading && (
