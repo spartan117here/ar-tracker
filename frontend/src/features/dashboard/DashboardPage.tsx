@@ -1,5 +1,15 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ChevronRight,
+  Hourglass,
+  MessageSquareMore,
+  XCircle,
+} from "lucide-react";
+import { DateRangePicker } from "@/components/filters/DateRangePicker";
 import {
   Badge,
   Card,
@@ -9,12 +19,9 @@ import {
   KpiCard,
   SkeletonCard,
 } from "@/components/ui/Primitives";
-import { DateRangePicker } from "@/components/filters/DateRangePicker";
 import { extractApiError } from "@/lib/api-client";
-import { formatDateTime, formatDays, formatDaysLong, formatHours } from "@/lib/utils";
+import { formatDays, formatDaysLong, formatHours, statusBadgeTone } from "@/lib/utils";
 import { arService } from "@/services/ar-service";
-import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, ChevronRight, Clock, Hourglass, XCircle } from "lucide-react";
 
 const STATUS_STYLE: Record<string, { bar: string; dot: string; label: string }> = {
   complete: { bar: "bg-emerald-500", dot: "bg-emerald-500", label: "Completed" },
@@ -26,11 +33,13 @@ const STATUS_STYLE: Record<string, { bar: string; dot: string; label: string }> 
 };
 
 function getStatusVisual(status: string) {
-  return STATUS_STYLE[status.trim().toLowerCase()] ?? {
-    bar: "bg-slate-400",
-    dot: "bg-slate-400",
-    label: status,
-  };
+  return (
+    STATUS_STYLE[status.trim().toLowerCase()] ?? {
+      bar: "bg-slate-400",
+      dot: "bg-slate-400",
+      label: status,
+    }
+  );
 }
 
 export function DashboardPage() {
@@ -38,21 +47,37 @@ export function DashboardPage() {
   const [dateTo, setDateTo] = useState("");
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
 
+  const isoFrom = dateFrom ? new Date(`${dateFrom}T00:00:00`).toISOString() : undefined;
+  const isoTo = dateTo ? new Date(`${dateTo}T23:59:59.999`).toISOString() : undefined;
+  const hasDateFilter = Boolean(dateFrom || dateTo);
+
   const { data, isLoading, error } = useQuery({
-    queryKey: ["dashboard-overview", dateFrom, dateTo],
-    queryFn: () =>
-      arService.getOverview({
-        date_from: dateFrom ? new Date(`${dateFrom}T00:00:00`).toISOString() : undefined,
-        date_to: dateTo ? new Date(`${dateTo}T23:59:59.999`).toISOString() : undefined,
-      }),
+    queryKey: ["dashboard-overview", isoFrom, isoTo],
+    queryFn: () => arService.getOverview({ date_from: isoFrom, date_to: isoTo }),
   });
 
   const personSummaryQuery = useQuery({
-    queryKey: ["pending-recipients", "dashboard-top"],
-    queryFn: () => arService.listPendingByRecipient(),
+    queryKey: ["pending-recipients", isoFrom, isoTo],
+    queryFn: () => arService.listPendingByRecipient({ date_from: isoFrom, date_to: isoTo }),
+  });
+
+  const filteredRequestsQuery = useQuery({
+    queryKey: ["dashboard-filtered-requests", isoFrom, isoTo],
+    queryFn: () =>
+      arService.listRequests({
+        page: 1,
+        page_size: 50,
+        date_from: isoFrom,
+        date_to: isoTo,
+        sort_by: "submitted_at",
+        sort_dir: "desc",
+      }),
+    enabled: hasDateFilter,
   });
 
   const activeStatusItem = data?.status_distribution.find((s) => s.status === selectedStatus) ?? null;
+  const moreInfoCount =
+    data?.status_distribution.find((s) => s.status.trim().toLowerCase() === "more info requested")?.count ?? 0;
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -60,7 +85,7 @@ export function DashboardPage() {
         <div>
           <h1 className="text-lg font-bold tracking-tight text-slate-100 sm:text-xl">Overview</h1>
           <p className="mt-0.5 text-xs text-slate-400">
-            Quick snapshot of pending approvals and team status.
+            Quick snapshot of approvals and team status.
           </p>
         </div>
         <DateRangePicker
@@ -85,15 +110,8 @@ export function DashboardPage() {
 
       {data && (
         <>
-          {/* Clean 4-card KPI Summary */}
+          {/* 4 Distinct KPI Cards */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-            <KpiCard
-              label="Pending"
-              value={data.pending_recipient_actions}
-              sublabel="Needs action"
-              icon={<Clock className="h-4 w-4 sm:h-5 sm:w-5" />}
-              accent
-            />
             <KpiCard
               label="In Progress"
               value={data.in_progress_count}
@@ -106,6 +124,13 @@ export function DashboardPage() {
               value={data.completed_count}
               sublabel={data.average_completion_hours ? `Avg ${formatHours(data.average_completion_hours)}` : "Finished"}
               icon={<CheckCircle2 className="h-4 w-4 sm:h-5 sm:w-5" />}
+            />
+            <KpiCard
+              label="More Info"
+              value={moreInfoCount}
+              sublabel="Needs details"
+              icon={<MessageSquareMore className="h-4 w-4 sm:h-5 sm:w-5" />}
+              accent={moreInfoCount > 0}
             />
             <KpiCard
               label="Cancelled"
@@ -146,12 +171,12 @@ export function DashboardPage() {
             </Link>
           )}
 
-          {/* Interactive Status Breakdown (replaces cluttered pie chart) */}
+          {/* Interactive Status Breakdown */}
           {data.total_requests === 0 ? (
             <Card>
               <EmptyState
-                title="No AR records yet"
-                description="Once records are synchronized, live totals and status breakdown will appear here."
+                title="No AR records found"
+                description="Try selecting a different date range to view requests."
               />
             </Card>
           ) : (
@@ -161,7 +186,6 @@ export function DashboardPage() {
                 subtitle="Tap any color or status to see exact count"
               />
               <div className="space-y-4 p-4 sm:p-5">
-                {/* Interactive Segmented Bar */}
                 <div className="flex h-5 w-full overflow-hidden rounded-full bg-navy-800 p-0.5 gap-0.5">
                   {data.status_distribution.map((item) => {
                     const vis = getStatusVisual(item.status);
@@ -182,7 +206,6 @@ export function DashboardPage() {
                   })}
                 </div>
 
-                {/* Selected Callout Banner */}
                 {activeStatusItem && (
                   <div className="flex items-center justify-between gap-3 rounded-xl border border-gold-500/35 bg-gold-500/10 px-4 py-3 text-xs">
                     <div className="flex items-center gap-2.5">
@@ -196,16 +219,12 @@ export function DashboardPage() {
                         </p>
                       </div>
                     </div>
-                    <Link
-                      to="/ar-requests"
-                      className="shrink-0 font-semibold text-gold-300 hover:underline"
-                    >
+                    <Link to="/ar-requests" className="shrink-0 font-semibold text-gold-300 hover:underline">
                       View
                     </Link>
                   </div>
                 )}
 
-                {/* Clean Interactive Status Legend Rows */}
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {data.status_distribution.map((item) => {
                     const vis = getStatusVisual(item.status);
@@ -222,7 +241,7 @@ export function DashboardPage() {
                             : "border-navy-700/70 bg-navy-900/40 hover:bg-navy-800/60"
                         }`}
                       >
-                        <span className="flex items-center gap-2.5 min-w-0">
+                        <span className="flex min-w-0 items-center gap-2.5">
                           <span className={`h-3 w-3 shrink-0 rounded-full ${vis.dot}`} />
                           <span className="truncate text-sm font-medium text-slate-100">{vis.label}</span>
                         </span>
@@ -238,7 +257,47 @@ export function DashboardPage() {
             </Card>
           )}
 
-          {/* Person-wise Pending Summary */}
+          {/* Filtered AR List (shown immediately when a date range is selected) */}
+          {hasDateFilter && filteredRequestsQuery.data && (
+            <Card>
+              <CardHeader
+                title={`Requests (${filteredRequestsQuery.data.meta.total})`}
+                subtitle="Tap any request to view approval steps"
+              />
+              {filteredRequestsQuery.data.items.length === 0 ? (
+                <div className="px-4 py-8 text-center text-xs text-slate-400">
+                  No requests found for this date range.
+                </div>
+              ) : (
+                <div className="divide-y divide-navy-700/60">
+                  {filteredRequestsQuery.data.items.map((item) => (
+                    <Link
+                      key={item.id}
+                      to={`/ar-requests/${item.id}`}
+                      className="flex min-h-[58px] items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-navy-800/50 active:bg-navy-800"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-bold text-gold-300">AR #{item.request_number}</span>
+                          <Badge tone={statusBadgeTone(item.overall_status)}>
+                            {getStatusVisual(item.overall_status).label}
+                          </Badge>
+                        </div>
+                        <p className="mt-0.5 truncate text-xs text-slate-400">
+                          {item.current_pending_recipients.length
+                            ? `With: ${item.current_pending_recipients.join(", ")}`
+                            : item.requestor_email}
+                        </p>
+                      </div>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" />
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </Card>
+          )}
+
+          {/* Pending by Person (scoped to selected date range) */}
           {personSummaryQuery.data && personSummaryQuery.data.length > 0 && (
             <Card>
               <CardHeader
@@ -264,26 +323,6 @@ export function DashboardPage() {
                     </div>
                     <Badge tone={person.pending_count > 0 ? "gold" : "slate"}>{person.pending_count}</Badge>
                   </Link>
-                ))}
-              </div>
-            </Card>
-          )}
-
-          {/* Recent Updates */}
-          {data.recent_activity.length > 0 && (
-            <Card>
-              <CardHeader title="Recent Updates" />
-              <div className="divide-y divide-navy-700/60">
-                {data.recent_activity.slice(0, 8).map((item) => (
-                  <div key={item.id} className="flex flex-col gap-1 px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0">
-                      <span className="font-semibold text-slate-200">{item.field_changed}</span>
-                      <p className="truncate text-slate-400">
-                        {item.previous_value ?? "—"} → <span className="text-gold-300">{item.new_value ?? "—"}</span>
-                      </p>
-                    </div>
-                    <span className="shrink-0 text-slate-500">{formatDateTime(item.event_timestamp)}</span>
-                  </div>
                 ))}
               </div>
             </Card>
