@@ -4,8 +4,10 @@ import type {
   ARRequestDetail,
   ARRequestListResponse,
   BranchAnalyticsItem,
+  BranchRequestorMapping,
   BranchSummary,
   DashboardOverviewResponse,
+  DeadLetterItem,
   HealthResponse,
   PendingListResponse,
   PendingRecipientSummary,
@@ -110,6 +112,31 @@ export const arService = {
 
   async retryFailed(): Promise<Record<string, unknown>> {
     const { data } = await apiClient.post("/sync/retry-failed");
+    return data;
+  },
+
+  async listDeadLetters(limit = 50): Promise<DeadLetterItem[]> {
+    const { data } = await apiClient.get<DeadLetterItem[]>("/sync/dead-letters", { params: { limit } });
+    return data;
+  },
+
+  async createBranch(payload: { code: string; name: string; city?: string; display_order?: number }): Promise<BranchSummary> {
+    const { data } = await apiClient.post<BranchSummary>("/branches", payload);
+    return data;
+  },
+
+  async listBranchMappings(): Promise<BranchRequestorMapping[]> {
+    const { data } = await apiClient.get<BranchRequestorMapping[]>("/branches/mappings");
+    return data;
+  },
+
+  async upsertBranchMapping(payload: {
+    branch_id: string;
+    requestor_email: string;
+    is_verified: boolean;
+    notes?: string;
+  }): Promise<BranchRequestorMapping> {
+    const { data } = await apiClient.post<BranchRequestorMapping>("/branches/mappings", payload);
     return data;
   },
 };

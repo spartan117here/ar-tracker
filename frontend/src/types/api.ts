@@ -47,6 +47,32 @@ export interface BranchSummary {
   display_order: number;
 }
 
+export interface BranchRequestorMapping {
+  id: string;
+  branch_id: string;
+  branch_name: string;
+  requestor_email: string;
+  is_verified: boolean;
+  notes: string | null;
+  updated_at: string;
+}
+
+export interface DeadLetterItem {
+  id: string;
+  source: string;
+  source_response_id: string | null;
+  request_number: string | null;
+  error_type: string | null;
+  error_message: string;
+  retry_count: number;
+  max_retries: number;
+  status: string;
+  next_retry_at: string | null;
+  last_attempted_at: string | null;
+  resolved_at: string | null;
+  created_at: string;
+}
+
 export interface ARRecipient {
   id: string;
   recipient_slot: number;

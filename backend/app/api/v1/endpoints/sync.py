@@ -10,7 +10,7 @@ from app.db.models import ARSyncDeadLetter, ARSyncLog, UserAccount
 from app.db.session import get_db
 from app.integrations.apps_script.webhook import is_authorized_webhook
 from app.integrations.google_sheets.client import GoogleSheetsError
-from app.schemas.common import SyncLogItem, SyncStatusResponse, WebhookPayload
+from app.schemas.common import DeadLetterItem, SyncLogItem, SyncStatusResponse, WebhookPayload
 from app.sync.processor import process_sheet_rows
 from app.sync.reconciliation import retry_dead_letters, run_reconciliation
 
@@ -75,6 +75,37 @@ def list_sync_logs(
 ) -> list[SyncLogItem]:
     rows = db.execute(select(ARSyncLog).order_by(ARSyncLog.started_at.desc()).limit(limit)).scalars().all()
     return [_to_log_item(r) for r in rows if r is not None]
+
+
+@router.get("/sync/dead-letters", response_model=list[DeadLetterItem])
+def list_dead_letters(
+    db: Annotated[Session, Depends(get_db)],
+    admin_user: Annotated[UserAccount, Depends(require_sync_admin)],
+    status_filter: str | None = Query(None, alias="status"),
+    limit: int = Query(50, ge=1, le=200),
+) -> list[DeadLetterItem]:
+    query = select(ARSyncDeadLetter).order_by(ARSyncDeadLetter.created_at.desc())
+    if status_filter:
+        query = query.where(ARSyncDeadLetter.status == status_filter)
+    rows = db.execute(query.limit(limit)).scalars().all()
+    return [
+        DeadLetterItem(
+            id=row.id,
+            source=row.source,
+            source_response_id=row.source_response_id,
+            request_number=row.request_number,
+            error_type=row.error_type,
+            error_message=row.error_message,
+            retry_count=row.retry_count,
+            max_retries=row.max_retries,
+            status=row.status,
+            next_retry_at=row.next_retry_at,
+            last_attempted_at=row.last_attempted_at,
+            resolved_at=row.resolved_at,
+            created_at=row.created_at,
+        )
+        for row in rows
+    ]
 
 
 @router.post("/sync/reconcile")

@@ -71,6 +71,46 @@ class BranchSummary(BaseModel):
     display_order: int
 
 
+class BranchCreateRequest(BaseModel):
+    code: str = Field(min_length=1, max_length=32)
+    name: str = Field(min_length=1, max_length=120)
+    city: str | None = Field(default=None, max_length=100)
+    display_order: int = 0
+
+
+class BranchRequestorMappingOut(BaseModel):
+    id: UUID
+    branch_id: UUID
+    branch_name: str
+    requestor_email: str
+    is_verified: bool
+    notes: str | None = None
+    updated_at: datetime
+
+
+class BranchRequestorMappingCreate(BaseModel):
+    branch_id: UUID
+    requestor_email: EmailStr
+    is_verified: bool = True
+    notes: str | None = None
+
+
+class DeadLetterItem(BaseModel):
+    id: UUID
+    source: str
+    source_response_id: str | None = None
+    request_number: str | None = None
+    error_type: str | None = None
+    error_message: str
+    retry_count: int
+    max_retries: int
+    status: str
+    next_retry_at: datetime | None = None
+    last_attempted_at: datetime | None = None
+    resolved_at: datetime | None = None
+    created_at: datetime
+
+
 class ARRecipientOut(BaseModel):
     id: UUID
     recipient_slot: int

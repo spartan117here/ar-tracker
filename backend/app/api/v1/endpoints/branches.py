@@ -1,15 +1,21 @@
 from collections import defaultdict
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
-from app.api.deps import get_current_user, user_can_see_all_branches
+from app.api.deps import get_current_user, require_sync_admin, user_can_see_all_branches
 from app.config import get_settings
-from app.db.models import ARRequest, Branch, UserAccount
+from app.db.models import ARRequest, Branch, BranchRequestorMapping, UserAccount
 from app.db.session import get_db
-from app.schemas.common import BranchAnalyticsItem, BranchSummary
+from app.schemas.common import (
+    BranchAnalyticsItem,
+    BranchCreateRequest,
+    BranchRequestorMappingCreate,
+    BranchRequestorMappingOut,
+    BranchSummary,
+)
 from app.services.workflow_service import evaluate_workflow
 from app.utils.datetime_utils import compute_duration_hours
 
@@ -36,6 +42,123 @@ def list_branches(
         )
         for b in rows
     ]
+
+
+@router.post("", response_model=BranchSummary, status_code=status.HTTP_201_CREATED)
+def create_branch(
+    payload: BranchCreateRequest,
+    db: Annotated[Session, Depends(get_db)],
+    admin_user: Annotated[UserAccount, Depends(require_sync_admin)],
+) -> BranchSummary:
+    code = payload.code.strip().upper()
+    name = payload.name.strip()
+    existing = db.execute(
+        select(Branch).where((Branch.code == code) | (Branch.name == name))
+    ).scalar_one_or_none()
+    if existing is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "branch_exists", "message": "A branch with that code or name already exists."},
+        )
+    branch = Branch(
+        code=code,
+        name=name,
+        city=payload.city.strip() if payload.city else None,
+        display_order=payload.display_order,
+        is_active=True,
+    )
+    db.add(branch)
+    db.commit()
+    db.refresh(branch)
+    return BranchSummary(
+        id=branch.id,
+        code=branch.code,
+        name=branch.name,
+        city=branch.city,
+        is_active=branch.is_active,
+        display_order=branch.display_order,
+    )
+
+
+@router.get("/mappings", response_model=list[BranchRequestorMappingOut])
+def list_branch_mappings(
+    db: Annotated[Session, Depends(get_db)],
+    admin_user: Annotated[UserAccount, Depends(require_sync_admin)],
+) -> list[BranchRequestorMappingOut]:
+    rows = (
+        db.execute(
+            select(BranchRequestorMapping)
+            .options(joinedload(BranchRequestorMapping.branch))
+            .order_by(BranchRequestorMapping.requestor_email.asc())
+        )
+        .unique()
+        .scalars()
+        .all()
+    )
+    return [
+        BranchRequestorMappingOut(
+            id=r.id,
+            branch_id=r.branch_id,
+            branch_name=r.branch.name if r.branch else "Unknown",
+            requestor_email=r.requestor_email,
+            is_verified=r.is_verified,
+            notes=r.notes,
+            updated_at=r.updated_at,
+        )
+        for r in rows
+    ]
+
+
+@router.post("/mappings", response_model=BranchRequestorMappingOut, status_code=status.HTTP_201_CREATED)
+def upsert_branch_mapping(
+    payload: BranchRequestorMappingCreate,
+    db: Annotated[Session, Depends(get_db)],
+    admin_user: Annotated[UserAccount, Depends(require_sync_admin)],
+) -> BranchRequestorMappingOut:
+    branch = db.execute(select(Branch).where(Branch.id == payload.branch_id)).scalar_one_or_none()
+    if branch is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "branch_not_found", "message": "Selected branch does not exist."},
+        )
+    email_norm = payload.requestor_email.strip().lower()
+    mapping = db.execute(
+        select(BranchRequestorMapping).where(BranchRequestorMapping.requestor_email == email_norm)
+    ).scalar_one_or_none()
+    if mapping is None:
+        mapping = BranchRequestorMapping(
+            branch_id=branch.id,
+            requestor_email=email_norm,
+            is_verified=payload.is_verified,
+            notes=payload.notes,
+        )
+        db.add(mapping)
+    else:
+        mapping.branch_id = branch.id
+        mapping.is_verified = payload.is_verified
+        mapping.notes = payload.notes
+
+    # Update matching existing AR requests when mapping is verified
+    if payload.is_verified:
+        matching_reqs = (
+            db.execute(select(ARRequest).where(ARRequest.requestor_email == email_norm))
+            .scalars()
+            .all()
+        )
+        for ar in matching_reqs:
+            ar.branch_id = branch.id
+
+    db.commit()
+    db.refresh(mapping)
+    return BranchRequestorMappingOut(
+        id=mapping.id,
+        branch_id=branch.id,
+        branch_name=branch.name,
+        requestor_email=mapping.requestor_email,
+        is_verified=mapping.is_verified,
+        notes=mapping.notes,
+        updated_at=mapping.updated_at,
+    )
 
 
 @router.get("/analytics", response_model=list[BranchAnalyticsItem])
