@@ -1,19 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import {
-  Bar,
-  BarChart,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import { AlertTriangle, CheckCircle2, ChevronRight, Clock, FileText, Hourglass, XCircle } from "lucide-react";
-import { DateRangePicker } from "@/components/filters/DateRangePicker";
 import {
   Badge,
   Card,
@@ -23,15 +9,34 @@ import {
   KpiCard,
   SkeletonCard,
 } from "@/components/ui/Primitives";
+import { DateRangePicker } from "@/components/filters/DateRangePicker";
 import { extractApiError } from "@/lib/api-client";
-import { formatDateTime, formatDays, formatHours } from "@/lib/utils";
+import { formatDateTime, formatDays, formatDaysLong, formatHours } from "@/lib/utils";
 import { arService } from "@/services/ar-service";
+import { useQuery } from "@tanstack/react-query";
+import { AlertTriangle, CheckCircle2, ChevronRight, Clock, Hourglass, XCircle } from "lucide-react";
 
-const CHART_COLORS = ["#c9a24b", "#10b981", "#64748b", "#e11d48", "#3b82f6"];
+const STATUS_STYLE: Record<string, { bar: string; dot: string; label: string }> = {
+  complete: { bar: "bg-emerald-500", dot: "bg-emerald-500", label: "Completed" },
+  completed: { bar: "bg-emerald-500", dot: "bg-emerald-500", label: "Completed" },
+  "in progress": { bar: "bg-gold-500", dot: "bg-gold-500", label: "In Progress" },
+  "more info requested": { bar: "bg-amber-500", dot: "bg-amber-500", label: "More Info" },
+  cancelled: { bar: "bg-rose-500", dot: "bg-rose-500", label: "Cancelled" },
+  canceled: { bar: "bg-rose-500", dot: "bg-rose-500", label: "Cancelled" },
+};
+
+function getStatusVisual(status: string) {
+  return STATUS_STYLE[status.trim().toLowerCase()] ?? {
+    bar: "bg-slate-400",
+    dot: "bg-slate-400",
+    label: status,
+  };
+}
 
 export function DashboardPage() {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["dashboard-overview", dateFrom, dateTo],
@@ -47,13 +52,15 @@ export function DashboardPage() {
     queryFn: () => arService.listPendingByRecipient(),
   });
 
+  const activeStatusItem = data?.status_distribution.find((s) => s.status === selectedStatus) ?? null;
+
   return (
     <div className="space-y-5 sm:space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-lg font-bold tracking-tight text-slate-100 sm:text-xl">Executive Overview</h1>
+          <h1 className="text-lg font-bold tracking-tight text-slate-100 sm:text-xl">Overview</h1>
           <p className="mt-0.5 text-xs text-slate-400">
-            Mobile-first priority view of pending ARs and bottlenecks.
+            Quick snapshot of pending approvals and team status.
           </p>
         </div>
         <DateRangePicker
@@ -78,37 +85,37 @@ export function DashboardPage() {
 
       {data && (
         <>
-          {/* Priority 1: Pending AR & Immediate Attention KPIs */}
+          {/* Clean 4-card KPI Summary */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
             <KpiCard
-              label="Pending Actions"
+              label="Pending"
               value={data.pending_recipient_actions}
-              sublabel="Needs response"
+              sublabel="Needs action"
               icon={<Clock className="h-4 w-4 sm:h-5 sm:w-5" />}
               accent
             />
             <KpiCard
               label="In Progress"
               value={data.in_progress_count}
-              sublabel="Active ARs"
+              sublabel="Open requests"
               icon={<Hourglass className="h-4 w-4 sm:h-5 sm:w-5" />}
               accent
             />
             <KpiCard
               label="Completed"
               value={data.completed_count}
-              sublabel={`Avg ${formatHours(data.average_completion_hours)}`}
+              sublabel={data.average_completion_hours ? `Avg ${formatHours(data.average_completion_hours)}` : "Finished"}
               icon={<CheckCircle2 className="h-4 w-4 sm:h-5 sm:w-5" />}
             />
             <KpiCard
               label="Cancelled"
               value={data.cancelled_count}
-              sublabel={`${data.total_requests} total ARs`}
+              sublabel={`${data.total_requests} total`}
               icon={<XCircle className="h-4 w-4 sm:h-5 sm:w-5" />}
             />
           </div>
 
-          {/* Priority 3: Oldest Outstanding Request */}
+          {/* Oldest Outstanding Request */}
           {data.oldest_outstanding_request && (
             <Link to={`/ar-requests/${data.oldest_outstanding_request.id}`} className="block">
               <Card className="border-amber-500/35 bg-amber-500/5 px-4 py-3.5 transition-colors active:bg-amber-500/10 hover:bg-amber-500/10">
@@ -116,10 +123,10 @@ export function DashboardPage() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 text-xs font-medium text-amber-300">
                       <AlertTriangle className="h-4 w-4 shrink-0" />
-                      <span>Oldest Outstanding Request</span>
+                      <span>Oldest Pending</span>
                     </div>
                     <p className="mt-1 truncate text-sm font-semibold text-slate-100">
-                      {data.oldest_outstanding_request.request_number}
+                      AR #{data.oldest_outstanding_request.request_number}
                       {data.oldest_outstanding_request.branch_name && (
                         <span className="ml-2 text-xs font-normal text-slate-400">
                           {data.oldest_outstanding_request.branch_name}
@@ -131,7 +138,7 @@ export function DashboardPage() {
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <Badge tone="amber">{formatDays(data.oldest_outstanding_request.days_open)}</Badge>
+                    <Badge tone="amber">{formatDaysLong(data.oldest_outstanding_request.days_open)}</Badge>
                     <ChevronRight className="h-4 w-4 text-slate-500" />
                   </div>
                 </div>
@@ -139,12 +146,103 @@ export function DashboardPage() {
             </Link>
           )}
 
-          {/* Priority 2: Person-wise Pending Summary */}
+          {/* Interactive Status Breakdown (replaces cluttered pie chart) */}
+          {data.total_requests === 0 ? (
+            <Card>
+              <EmptyState
+                title="No AR records yet"
+                description="Once records are synchronized, live totals and status breakdown will appear here."
+              />
+            </Card>
+          ) : (
+            <Card>
+              <CardHeader
+                title="Status Breakdown"
+                subtitle="Tap any color or status to see exact count"
+              />
+              <div className="space-y-4 p-4 sm:p-5">
+                {/* Interactive Segmented Bar */}
+                <div className="flex h-5 w-full overflow-hidden rounded-full bg-navy-800 p-0.5 gap-0.5">
+                  {data.status_distribution.map((item) => {
+                    const vis = getStatusVisual(item.status);
+                    const pct = data.total_requests > 0 ? (item.count / data.total_requests) * 100 : 0;
+                    const isActive = selectedStatus === item.status;
+                    return (
+                      <button
+                        key={item.status}
+                        type="button"
+                        onClick={() => setSelectedStatus(isActive ? null : item.status)}
+                        style={{ width: `${Math.max(pct, 3)}%` }}
+                        aria-label={`${vis.label}: ${item.count} (${Math.round(pct)}%)`}
+                        className={`h-full first:rounded-l-full last:rounded-r-full transition-all ${vis.bar} ${
+                          selectedStatus && !isActive ? "opacity-35" : "opacity-100"
+                        } ${isActive ? "ring-2 ring-gold-300 ring-offset-1 ring-offset-navy-900" : ""}`}
+                      />
+                    );
+                  })}
+                </div>
+
+                {/* Selected Callout Banner */}
+                {activeStatusItem && (
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-gold-500/35 bg-gold-500/10 px-4 py-3 text-xs">
+                    <div className="flex items-center gap-2.5">
+                      <span className={`h-3 w-3 rounded-full ${getStatusVisual(activeStatusItem.status).bar}`} />
+                      <div>
+                        <p className="font-semibold text-slate-100">
+                          {getStatusVisual(activeStatusItem.status).label}: {activeStatusItem.count} request{activeStatusItem.count === 1 ? "" : "s"}
+                        </p>
+                        <p className="text-slate-400">
+                          {Math.round((activeStatusItem.count / data.total_requests) * 100)}% of {data.total_requests} total
+                        </p>
+                      </div>
+                    </div>
+                    <Link
+                      to="/ar-requests"
+                      className="shrink-0 font-semibold text-gold-300 hover:underline"
+                    >
+                      View
+                    </Link>
+                  </div>
+                )}
+
+                {/* Clean Interactive Status Legend Rows */}
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {data.status_distribution.map((item) => {
+                    const vis = getStatusVisual(item.status);
+                    const pct = data.total_requests > 0 ? Math.round((item.count / data.total_requests) * 100) : 0;
+                    const isActive = selectedStatus === item.status;
+                    return (
+                      <button
+                        key={item.status}
+                        type="button"
+                        onClick={() => setSelectedStatus(isActive ? null : item.status)}
+                        className={`flex min-h-[48px] items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
+                          isActive
+                            ? "border-gold-500/50 bg-gold-500/10"
+                            : "border-navy-700/70 bg-navy-900/40 hover:bg-navy-800/60"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          <span className={`h-3 w-3 shrink-0 rounded-full ${vis.dot}`} />
+                          <span className="truncate text-sm font-medium text-slate-100">{vis.label}</span>
+                        </span>
+                        <span className="flex shrink-0 items-center gap-2 text-xs">
+                          <span className="font-bold text-slate-100">{item.count}</span>
+                          <span className="w-9 text-right text-slate-400">{pct}%</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </Card>
+          )}
+
+          {/* Person-wise Pending Summary */}
           {personSummaryQuery.data && personSummaryQuery.data.length > 0 && (
             <Card>
               <CardHeader
-                title="Person-wise Pending Count"
-                subtitle="Tap Pending Tracker for full drill-down"
+                title="Pending by Person"
                 action={
                   <Link to="/pending" className="text-xs font-medium text-gold-300 hover:underline">
                     View all
@@ -156,7 +254,7 @@ export function DashboardPage() {
                   <Link
                     key={person.recipient_email}
                     to="/pending"
-                    className="flex min-h-[52px] items-center justify-between gap-3 px-4 py-3 hover:bg-navy-800/50 active:bg-navy-800"
+                    className="flex min-h-[54px] items-center justify-between gap-3 px-4 py-3 hover:bg-navy-800/50 active:bg-navy-800"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-slate-100">{person.recipient_email}</p>
@@ -164,108 +262,32 @@ export function DashboardPage() {
                         Oldest: {formatDays(person.oldest_pending_days)} · Done: {person.completed_count}
                       </p>
                     </div>
-                    <Badge tone={person.pending_count > 0 ? "gold" : "slate"}>{person.pending_count} pending</Badge>
+                    <Badge tone={person.pending_count > 0 ? "gold" : "slate"}>{person.pending_count}</Badge>
                   </Link>
                 ))}
               </div>
             </Card>
           )}
 
-          {data.total_requests === 0 ? (
+          {/* Recent Updates */}
+          {data.recent_activity.length > 0 && (
             <Card>
-              <EmptyState
-                title="No AR records imported yet"
-                description="No mock or fabricated figures are displayed. Once records are synchronized from Google Sheets, live KPIs, person-wise counts, and charts will appear here."
-              />
-            </Card>
-          ) : (
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
-              <Card>
-                <CardHeader title="Status Distribution" subtitle="Overall AR status" />
-                <div className="h-60 p-3 sm:h-72 sm:p-4">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={data.status_distribution}
-                        dataKey="count"
-                        nameKey="status"
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={50}
-                        outerRadius={82}
-                        paddingAngle={3}
-                      >
-                        {data.status_distribution.map((entry, idx) => (
-                          <Cell key={entry.status} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: "#0f172a",
-                          border: "1px solid #1e2a45",
-                          borderRadius: "8px",
-                          color: "#f1f5f9",
-                        }}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-              </Card>
-
-              <Card>
-                <CardHeader title="Branch-wise ARs" subtitle="Verified branch mapping" />
-                <div className="h-60 p-3 sm:h-72 sm:p-4">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={data.branch_distribution}>
-                      <XAxis dataKey="branch" stroke="#94a3b8" fontSize={10} interval={0} angle={-20} textAnchor="end" height={48} />
-                      <YAxis stroke="#94a3b8" fontSize={10} allowDecimals={false} width={32} />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: "#0f172a",
-                          border: "1px solid #1e2a45",
-                          borderRadius: "8px",
-                          color: "#f1f5f9",
-                        }}
-                      />
-                      <Bar dataKey="count" fill="#c9a24b" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </Card>
-            </div>
-          )}
-
-          {/* Recent Activity */}
-          <Card>
-            <CardHeader
-              title="Recent AR Activity"
-              subtitle={`Total ARs tracked: ${data.total_requests} · Strategy: ${data.workflow_strategy}`}
-              action={<FileText className="h-4 w-4 text-slate-500" />}
-            />
-            {data.recent_activity.length === 0 ? (
-              <div className="px-4 py-8 text-center text-xs text-slate-400">
-                No synchronization activity recorded yet.
-              </div>
-            ) : (
+              <CardHeader title="Recent Updates" />
               <div className="divide-y divide-navy-700/60">
-                {data.recent_activity.map((item) => (
+                {data.recent_activity.slice(0, 8).map((item) => (
                   <div key={item.id} className="flex flex-col gap-1 px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
                       <span className="font-semibold text-slate-200">{item.field_changed}</span>
                       <p className="truncate text-slate-400">
-                        {item.previous_value ?? "—"} →{" "}
-                        <span className="text-gold-300">{item.new_value ?? "—"}</span>
+                        {item.previous_value ?? "—"} → <span className="text-gold-300">{item.new_value ?? "—"}</span>
                       </p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-2 text-slate-500">
-                      <Badge tone="slate">{item.change_origin}</Badge>
-                      <span>{formatDateTime(item.event_timestamp)}</span>
-                    </div>
+                    <span className="shrink-0 text-slate-500">{formatDateTime(item.event_timestamp)}</span>
                   </div>
                 ))}
               </div>
-            )}
-          </Card>
+            </Card>
+          )}
         </>
       )}
     </div>

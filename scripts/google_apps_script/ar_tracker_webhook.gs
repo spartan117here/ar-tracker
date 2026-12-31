@@ -107,6 +107,6 @@ function onFormSubmitRow(e) {
 }
 
 function onSheetEditRow(e) {
-  if (!e || !e.range) return;
+  if (!e || !e.range) return; 
   sendRowIfTargetSheet_(e.range.getSheet(), e.range.getRow(), 'edit');
 }

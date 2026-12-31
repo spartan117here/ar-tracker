@@ -25,7 +25,7 @@ class WorkflowState(StrEnum):
     CANCELLED = "cancelled"
 
 
-_OVERALL_COMPLETED = {"completed", "approved", "closed"}
+_OVERALL_COMPLETED = {"complete", "completed", "approved", "closed"}
 _OVERALL_CANCELLED = {"cancelled", "canceled", "rejected"}
 _RECIPIENT_CURRENT = {"current"}
 _RECIPIENT_DONE = {"completed", "approved", "acknowledged", "recommended", "responded", "declined", "rejected"}

@@ -31,20 +31,38 @@ export function formatDateTime(value: string | null | undefined): string {
 
 export function formatDays(value: number | null | undefined): string {
   if (value === null || value === undefined) return "—";
-  if (value < 1) return `${Math.round(value * 24)}h`;
-  return `${value.toFixed(1)}d`;
+  if (value < 1) {
+    const hrs = Math.round(value * 24);
+    return hrs <= 0 ? "Today" : `${hrs}h`;
+  }
+  const days = Math.round(value);
+  return `${days}d`;
+}
+
+export function formatDaysLong(value: number | null | undefined): string {
+  if (value === null || value === undefined) return "—";
+  if (value < 1) {
+    const hrs = Math.round(value * 24);
+    return hrs <= 0 ? "Today" : `${hrs} hr${hrs === 1 ? "" : "s"}`;
+  }
+  const days = Math.round(value);
+  return `${days} day${days === 1 ? "" : "s"}`;
 }
 
 export function formatHours(value: number | null | undefined): string {
   if (value === null || value === undefined) return "—";
-  if (value >= 24) return `${(value / 24).toFixed(1)}d`;
-  return `${value.toFixed(1)}h`;
+  if (value >= 24) {
+    const days = Math.round(value / 24);
+    return `${days}d`;
+  }
+  const hrs = Math.round(value);
+  return `${hrs}h`;
 }
 
 export function statusBadgeTone(status: string | null | undefined): "gold" | "emerald" | "rose" | "slate" | "amber" {
   const s = (status || "").trim().toLowerCase();
-  if (s === "completed" || s === "responded" || s === "acknowledged" || s === "approved") return "emerald";
-  if (s === "in progress" || s === "pending_action" || s === "current") return "gold";
+  if (s === "complete" || s === "completed" || s === "responded" || s === "acknowledged" || s === "approved") return "emerald";
+  if (s === "in progress" || s === "pending_action" || s === "current" || s === "more info requested") return "gold";
   if (s === "cancelled" || s === "canceled" || s === "rejected" || s === "exhausted") return "rose";
   if (s === "awaiting_turn" || s === "pending_retry") return "amber";
   return "slate";

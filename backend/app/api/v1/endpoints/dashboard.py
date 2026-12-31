@@ -52,7 +52,7 @@ def get_dashboard_overview(
         branch_counts[ar.branch.name if ar.branch else "Unmapped"] += 1
 
         st_norm = st_label.strip().lower()
-        if st_norm == "completed":
+        if st_norm in ("complete", "completed"):
             completed += 1
             resp_dates = [r.response_date for r in ar.recipients if r.response_date is not None]
             if resp_dates:
@@ -61,7 +61,7 @@ def get_dashboard_overview(
                     completion_hours.append(hrs)
         elif st_norm in ("cancelled", "canceled"):
             cancelled += 1
-        elif st_norm == "in progress":
+        elif st_norm in ("in progress", "more info requested"):
             in_progress += 1
             days_open = compute_duration_days(ar.submitted_at, None)
             if days_open is not None and (oldest_days is None or days_open > oldest_days):

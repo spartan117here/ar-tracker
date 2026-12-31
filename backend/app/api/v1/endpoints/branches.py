@@ -187,7 +187,7 @@ def get_branch_analytics(
         bucket = stats[key]
         bucket["total"] += 1
         st = (ar.overall_status or "").strip().lower()
-        if st == "completed":
+        if st in ("complete", "completed"):
             bucket["completed"] += 1
             resp_dates = [r.response_date for r in ar.recipients if r.response_date is not None]
             end_dt = max(resp_dates) if resp_dates else None
@@ -196,7 +196,7 @@ def get_branch_analytics(
                 bucket["completion_hours"].append(hrs)
         elif st in ("cancelled", "canceled"):
             bucket["cancelled"] += 1
-        elif st == "in progress":
+        elif st in ("in progress", "more info requested"):
             bucket["in_progress"] += 1
 
         rec_dicts = [
