@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, Clock, ExternalLink, Lock, Hourglass } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock, ExternalLink, Hourglass } from "lucide-react";
 import {
   Badge,
   Card,
@@ -9,7 +9,7 @@ import {
   LoadingState,
 } from "@/components/ui/Primitives";
 import { extractApiError } from "@/lib/api-client";
-import { formatDateTime, formatDaysLong, formatHours, statusBadgeTone } from "@/lib/utils";
+import { formatDateTime, statusBadgeTone } from "@/lib/utils";
 import { arService } from "@/services/ar-service";
 
 function friendlyStateLabel(state: string): string {
@@ -96,15 +96,9 @@ export function ARDetailPage() {
           <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Submitted</p>
           <p className="mt-1 text-sm font-semibold text-slate-100">{formatDateTime(ar.submitted_at)}</p>
         </div>
-        {ar.branch_name && (
-          <div>
-            <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Branch</p>
-            <p className="mt-1 text-sm font-semibold text-slate-100">{ar.branch_name}</p>
-          </div>
-        )}
       </Card>
 
-      {/* Clean Approval Timeline */}
+      {/* Clean, Consistent Approval Steps Timeline */}
       <Card>
         <CardHeader
           title="Approval Steps"
@@ -135,48 +129,31 @@ export function ARDetailPage() {
                     )}
                   </div>
 
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="break-all text-sm font-semibold text-slate-100">{rec.recipient_email}</p>
-                        {rec.role && <p className="text-xs text-slate-400">{rec.role}</p>}
-                      </div>
-                      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                        <Badge tone={statusBadgeTone(rec.workflow_state)}>
-                          {friendlyStateLabel(rec.workflow_state)}
-                        </Badge>
-                        {rec.pending_days !== null && (
-                          <Badge tone="gold">{formatDaysLong(rec.pending_days)}</Badge>
-                        )}
-                        {rec.response_hours !== null && (
-                          <Badge tone="emerald">{formatHours(rec.response_hours)}</Badge>
-                        )}
-                      </div>
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div>
+                      <p className="break-all text-sm font-semibold text-slate-100">{rec.recipient_email}</p>
+                      {rec.role && <p className="text-xs text-slate-400">{rec.role}</p>}
                     </div>
 
-                    <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-400">
-                      {rec.issue_date && (
-                        <span>
-                          Sent: <span className="text-slate-200">{formatDateTime(rec.issue_date)}</span>
-                        </span>
-                      )}
-                      {rec.response_date && (
-                        <span>
-                          Replied: <span className="text-slate-200">{formatDateTime(rec.response_date)}</span>
-                        </span>
-                      )}
+                    {/* Status badge always placed consistently below email & role */}
+                    <div>
+                      <Badge tone={statusBadgeTone(rec.workflow_state)}>
+                        {friendlyStateLabel(rec.workflow_state)}
+                      </Badge>
                     </div>
 
-                    {rec.comment && (
-                      <p className="rounded-lg bg-navy-900/70 px-3 py-2 text-xs text-slate-200">
-                        {rec.comment}
-                      </p>
-                    )}
-
-                    {rec.private_message && (
-                      <div className="flex items-start gap-2 rounded-lg border border-gold-500/20 bg-gold-500/5 px-3 py-2 text-xs">
-                        <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold-400" />
-                        <span className="text-slate-300">{rec.private_message}</span>
+                    {(rec.issue_date || rec.response_date) && (
+                      <div className="flex flex-wrap gap-x-5 gap-y-1 pt-0.5 text-xs text-slate-400">
+                        {rec.issue_date && (
+                          <span>
+                            Sent: <span className="text-slate-200">{formatDateTime(rec.issue_date)}</span>
+                          </span>
+                        )}
+                        {rec.response_date && (
+                          <span>
+                            Replied: <span className="text-slate-200">{formatDateTime(rec.response_date)}</span>
+                          </span>
+                        )}
                       </div>
                     )}
                   </div>

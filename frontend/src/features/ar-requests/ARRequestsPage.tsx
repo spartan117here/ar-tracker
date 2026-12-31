@@ -21,35 +21,25 @@ export function ARRequestsPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [overallStatus, setOverallStatus] = useState("");
-  const [branchId, setBranchId] = useState("");
   const [recipient, setRecipient] = useState("");
-  const [role, setRole] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const debouncedSearch = useDebounce(search, 350);
   const debouncedRecipient = useDebounce(recipient, 350);
-  const debouncedRole = useDebounce(role, 350);
-
-  const branchesQuery = useQuery({
-    queryKey: ["branches"],
-    queryFn: () => arService.listBranches(),
-  });
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ["ar-requests", page, debouncedSearch, overallStatus, branchId, debouncedRecipient, debouncedRole],
+    queryKey: ["ar-requests", page, debouncedSearch, overallStatus, debouncedRecipient],
     queryFn: () =>
       arService.listRequests({
         page,
         page_size: 25,
         search: debouncedSearch || undefined,
         overall_status: overallStatus || undefined,
-        branch_id: branchId || undefined,
         recipient: debouncedRecipient || undefined,
-        role: debouncedRole || undefined,
       }),
   });
 
-  const hasFilters = Boolean(search || overallStatus || branchId || recipient || role);
+  const hasFilters = Boolean(search || overallStatus || recipient);
 
   return (
     <div className="space-y-4 sm:space-y-5">
@@ -57,11 +47,11 @@ export function ARRequestsPage() {
         <div>
           <h1 className="text-lg font-bold tracking-tight text-slate-100 sm:text-xl">All AR Requests</h1>
           <p className="mt-0.5 text-xs text-slate-400">
-            Server-side paginated registry across all branches.
+            Search and filter approval requests.
           </p>
         </div>
         <Button
-          variant="secondary"
+          variant={filtersOpen || hasFilters ? "primary" : "secondary"}
           size="sm"
           onClick={() => setFiltersOpen((o) => !o)}
           className="md:hidden"
@@ -71,12 +61,12 @@ export function ARRequestsPage() {
         </Button>
       </div>
 
-      {/* Search + Collapsible Mobile Filters */}
+      {/* Clean Search + Status + Recipient Filters */}
       <Card className="p-3.5 sm:p-4 space-y-3">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-500" />
           <Input
-            placeholder="Search AR #, requestor, or response ID..."
+            placeholder="Search AR # or requestor..."
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -85,7 +75,7 @@ export function ARRequestsPage() {
             className="pl-9"
           />
         </div>
-        <div className={`${filtersOpen ? "grid" : "hidden"} grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid md:grid-cols-4`}>
+        <div className={`${filtersOpen ? "grid" : "hidden"} grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid`}>
           <Select
             value={overallStatus}
             onChange={(e) => {
@@ -94,37 +84,16 @@ export function ARRequestsPage() {
             }}
           >
             <option value="">All Statuses</option>
-            <option value="In Progress">In Progress</option>
-            <option value="Completed">Completed</option>
+            <option value="In progress">In Progress</option>
+            <option value="Complete">Complete</option>
             <option value="Cancelled">Cancelled</option>
-          </Select>
-          <Select
-            value={branchId}
-            onChange={(e) => {
-              setBranchId(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="">All Branches</option>
-            {branchesQuery.data?.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
+            <option value="More info requested">More Info Requested</option>
           </Select>
           <Input
             placeholder="Recipient email..."
             value={recipient}
             onChange={(e) => {
               setRecipient(e.target.value);
-              setPage(1);
-            }}
-          />
-          <Input
-            placeholder="Role (e.g. Recommend)"
-            value={role}
-            onChange={(e) => {
-              setRole(e.target.value);
               setPage(1);
             }}
           />
@@ -137,9 +106,7 @@ export function ARRequestsPage() {
               onClick={() => {
                 setSearch("");
                 setOverallStatus("");
-                setBranchId("");
                 setRecipient("");
-                setRole("");
                 setPage(1);
               }}
             >
@@ -158,7 +125,7 @@ export function ARRequestsPage() {
             <Card>
               <EmptyState
                 title="No matching AR requests"
-                description="No records matched your current filters, or no Google Sheet data has been imported yet."
+                description="No records matched your current filters."
               />
             </Card>
           ) : (
@@ -199,17 +166,15 @@ export function ARRequestsPage() {
               {/* Desktop Table */}
               <Card className="hidden overflow-hidden md:block">
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[960px] text-left text-xs">
+                  <table className="w-full min-w-[900px] text-left text-xs">
                     <thead className="border-b border-navy-700 bg-navy-900/60 text-[11px] uppercase tracking-wider text-slate-400">
                       <tr>
                         <th className="px-4 py-3">AR #</th>
                         <th className="px-4 py-3">Rev</th>
-                        <th className="px-4 py-3">Branch</th>
                         <th className="px-4 py-3">Requestor</th>
                         <th className="px-4 py-3">Submitted</th>
                         <th className="px-4 py-3">Status</th>
                         <th className="px-4 py-3">Pending With</th>
-                        <th className="px-4 py-3">Role</th>
                         <th className="px-4 py-3">Pending</th>
                         <th className="px-4 py-3">Updated</th>
                       </tr>
@@ -223,7 +188,6 @@ export function ARRequestsPage() {
                             </Link>
                           </td>
                           <td className="px-4 py-3 text-slate-300">{item.revision_number}</td>
-                          <td className="px-4 py-3 text-slate-300">{item.branch_name ?? "—"}</td>
                           <td className="px-4 py-3 text-slate-300">{item.requestor_email}</td>
                           <td className="px-4 py-3 text-slate-400">{formatDate(item.submitted_at)}</td>
                           <td className="px-4 py-3">
@@ -233,9 +197,6 @@ export function ARRequestsPage() {
                             {item.current_pending_recipients.length
                               ? item.current_pending_recipients.join(", ")
                               : "—"}
-                          </td>
-                          <td className="max-w-[160px] truncate px-4 py-3 text-slate-400">
-                            {item.current_pending_roles.length ? item.current_pending_roles.join(", ") : "—"}
                           </td>
                           <td className="px-4 py-3 font-medium text-gold-300">
                             {formatDays(item.max_pending_days)}
