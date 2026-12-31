@@ -10,13 +10,13 @@ from app.config import get_settings
 from app.db.models import ARSyncDeadLetter, ARSyncLog
 from app.integrations.google_sheets.client import GoogleSheetsClient
 from app.sync.normalizer import normalize_sheet_row
-from app.sync.processor import process_sheet_rows, upsert_normalized_record
+from app.sync.processor import check_cutoff_eligibility, process_sheet_rows, upsert_normalized_record
 
 logger = logging.getLogger(__name__)
 
 
 def run_reconciliation(db: Session, *, dry_run: bool = False) -> dict:
-    """Pull rows from Google Sheets (if configured) and reconcile idempotently."""
+    """Pull rows from Google Sheets (if configured) and reconcile idempotently with rolling cutoff."""
     client = GoogleSheetsClient()
     if not client.is_configured:
         return {
@@ -37,7 +37,12 @@ def run_reconciliation(db: Session, *, dry_run: bool = False) -> dict:
         "status": "completed_with_errors" if summary.error_count else "completed",
         "sync_id": summary.sync_id,
         "dry_run": summary.dry_run,
+        "cutoff_date": summary.cutoff_date,
         "rows_scanned": summary.rows_scanned,
+        "rows_eligible": summary.rows_eligible,
+        "rows_excluded_historical": summary.rows_excluded_historical,
+        "rows_missing_or_invalid_date": summary.rows_missing_or_invalid_date,
+        "duplicate_keys_in_batch": summary.duplicate_keys_in_batch,
         "rows_inserted": summary.rows_inserted,
         "rows_updated": summary.rows_updated,
         "rows_unchanged": summary.rows_unchanged,
@@ -47,8 +52,9 @@ def run_reconciliation(db: Session, *, dry_run: bool = False) -> dict:
 
 
 def retry_dead_letters(db: Session, *, limit: int = 50) -> dict:
-    """Retry pending dead-letter records using bounded exponential backoff."""
+    """Retry pending dead-letter records using bounded exponential backoff and rolling cutoff."""
     settings = get_settings()
+    cutoff_utc = settings.sync_min_submitted_at_utc
     now = datetime.now(timezone.utc)
     sync_log = ARSyncLog(sync_type="dead_letter_retry", status="running", started_at=now)
     db.add(sync_log)
@@ -66,6 +72,7 @@ def retry_dead_letters(db: Session, *, limit: int = 50) -> dict:
     )
 
     resolved = 0
+    skipped_cutoff = 0
     failed = 0
     exhausted = 0
 
@@ -73,6 +80,13 @@ def retry_dead_letters(db: Session, *, limit: int = 50) -> dict:
         item.last_attempted_at = now
         try:
             norm = normalize_sheet_row(item.payload)
+            eligible, _ = check_cutoff_eligibility(norm.record.get("submitted_at"), cutoff_utc)
+            if not eligible:
+                item.status = "skipped_cutoff"
+                item.resolved_at = now
+                skipped_cutoff += 1
+                db.commit()
+                continue
             upsert_normalized_record(db, norm.record, change_origin="dead_letter_retry")
             item.status = "resolved"
             item.resolved_at = now
@@ -105,6 +119,7 @@ def retry_dead_letters(db: Session, *, limit: int = 50) -> dict:
         "sync_id": str(sync_log.id),
         "scanned": len(candidates),
         "resolved": resolved,
+        "skipped_cutoff": skipped_cutoff,
         "failed": failed,
         "exhausted": exhausted,
     }

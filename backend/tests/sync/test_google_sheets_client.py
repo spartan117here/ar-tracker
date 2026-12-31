@@ -88,14 +88,16 @@ def test_map_http_error_distinguishes_statuses_without_leaking_body(status_code:
 
 def test_dry_run_never_writes_to_database():
     mock_db = MagicMock()
-    rows = [make_sheet_row()]
+    rows = [make_sheet_row()]  # Submitted 2026-12-01T09:55:00Z -> eligible under 2026-12-01 IST cutoff
     summary = process_sheet_rows(mock_db, rows, sync_type="reconciliation", dry_run=True)
 
     assert summary.dry_run is True
     assert summary.rows_scanned == 1
-    assert summary.rows_inserted == 0
+    assert summary.rows_eligible == 1
+    assert summary.rows_excluded_historical == 0
+    assert summary.rows_inserted == 1
     assert summary.rows_updated == 0
-    assert summary.rows_unchanged == 1
+    assert summary.rows_unchanged == 0
     assert summary.error_count == 0
     mock_db.add.assert_not_called()
     mock_db.commit.assert_not_called()

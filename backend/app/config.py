@@ -65,6 +65,7 @@ class Settings(BaseSettings):
     # Sync / Reconciliation
     RECONCILIATION_ENABLED: bool = False
     RECONCILIATION_INTERVAL_MINUTES: int = 10
+    SYNC_MIN_SUBMITTED_DATE: str = "2026-12-01"  # Permanent rolling cutoff (00:00 Asia/Kolkata inclusive)
     SYNC_MAX_RETRIES: int = 5
     SYNC_RETRY_BASE_SECONDS: int = 30
 
@@ -101,6 +102,19 @@ class Settings(BaseSettings):
     @property
     def is_webhook_ready(self) -> bool:
         return bool(self.WEBHOOK_ENABLED and self.GOOGLE_SHEETS_WEBHOOK_SECRET)
+
+    @property
+    def sync_min_submitted_at_utc(self):
+        """Parse SYNC_MIN_SUBMITTED_DATE as 00:00 Asia/Kolkata converted to UTC."""
+        from app.utils.datetime_utils import ASIA_KOLKATA, parse_timestamp
+
+        raw = (self.SYNC_MIN_SUBMITTED_DATE or "").strip()
+        if not raw:
+            return None
+        dt, warn = parse_timestamp(raw, default_tz=ASIA_KOLKATA)
+        if warn or dt is None:
+            raise ValueError(f"Invalid SYNC_MIN_SUBMITTED_DATE value: {raw!r}")
+        return dt
 
 
 @lru_cache

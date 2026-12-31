@@ -180,7 +180,11 @@ async def google_sheets_webhook(
     return {
         "status": "accepted",
         "sync_id": summary.sync_id,
+        "cutoff_date": summary.cutoff_date,
         "rows_scanned": summary.rows_scanned,
+        "rows_eligible": summary.rows_eligible,
+        "rows_excluded_historical": summary.rows_excluded_historical,
+        "rows_missing_or_invalid_date": summary.rows_missing_or_invalid_date,
         "rows_inserted": summary.rows_inserted,
         "rows_updated": summary.rows_updated,
         "rows_unchanged": summary.rows_unchanged,
