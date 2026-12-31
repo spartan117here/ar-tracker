@@ -16,6 +16,7 @@ from app.schemas.common import (
     ChangePasswordResponse,
     LoginRequest,
     TokenResponse,
+    UpdateProfileRequest,
     UserProfile,
 )
 
@@ -80,6 +81,37 @@ def login(payload: LoginRequest, db: Annotated[Session, Depends(get_db)]) -> Tok
 
 @router.get("/me", response_model=UserProfile)
 def get_me(current_user: Annotated[UserAccount, Depends(get_current_user)]) -> UserProfile:
+    return _to_profile(current_user)
+
+
+@router.patch("/me", response_model=UserProfile)
+def update_me(
+    payload: UpdateProfileRequest,
+    current_user: Annotated[UserAccount, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> UserProfile:
+    new_email = payload.email.strip().lower()
+    new_name = payload.full_name.strip()
+    if not new_name:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"code": "invalid_name", "message": "Name cannot be empty"},
+        )
+    if new_email != current_user.email:
+        conflict = db.execute(
+            select(UserAccount).where(UserAccount.email == new_email, UserAccount.id != current_user.id)
+        ).scalar_one_or_none()
+        if conflict is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"code": "email_in_use", "message": "That email is already associated with another account"},
+            )
+        current_user.email = new_email
+
+    current_user.full_name = new_name
+    db.add(current_user)
+    db.commit()
+    db.refresh(current_user)
     return _to_profile(current_user)
 
 

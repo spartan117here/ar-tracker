@@ -20,6 +20,11 @@ class ChangePasswordResponse(BaseModel):
     message: str
 
 
+class UpdateProfileRequest(BaseModel):
+    full_name: str = Field(min_length=1, max_length=150)
+    email: EmailStr
+
+
 class UserProfile(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

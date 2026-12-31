@@ -43,6 +43,11 @@ export const arService = {
     return data;
   },
 
+  async updateProfile(payload: { full_name: string; email: string }): Promise<UserProfile> {
+    const { data } = await apiClient.patch<UserProfile>("/auth/me", payload);
+    return data;
+  },
+
   async getOverview(params?: { date_from?: string; date_to?: string }): Promise<DashboardOverviewResponse> {
     const { data } = await apiClient.get<DashboardOverviewResponse>("/dashboard/overview", { params });
     return data;
