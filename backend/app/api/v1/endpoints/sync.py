@@ -9,6 +9,7 @@ from app.config import get_settings
 from app.db.models import ARSyncDeadLetter, ARSyncLog, UserAccount
 from app.db.session import get_db
 from app.integrations.apps_script.webhook import is_authorized_webhook
+from app.integrations.google_sheets.client import GoogleSheetsError
 from app.schemas.common import SyncLogItem, SyncStatusResponse, WebhookPayload
 from app.sync.processor import process_sheet_rows
 from app.sync.reconciliation import retry_dead_letters, run_reconciliation
@@ -82,7 +83,13 @@ def trigger_reconciliation(
     admin_user: Annotated[UserAccount, Depends(require_sync_admin)],
     dry_run: bool = Query(False),
 ) -> dict:
-    return run_reconciliation(db, dry_run=dry_run)
+    try:
+        return run_reconciliation(db, dry_run=dry_run)
+    except GoogleSheetsError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail={"code": exc.code, "message": exc.message},
+        )
 
 
 @router.post("/sync/retry-failed")
