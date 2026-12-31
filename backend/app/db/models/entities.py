@@ -1,4 +1,4 @@
-import uuid
+  import uuid
 from datetime import datetime
 from typing import Any
 
@@ -65,9 +65,11 @@ class UserAccount(Base, TimestampMixin):
     __tablename__ = "user_accounts"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    username: Mapped[str] = mapped_column(String(80), unique=True, index=True, nullable=False)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     full_name: Mapped[str] = mapped_column(String(150), nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    must_change_password: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     role_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("user_roles.id", ondelete="RESTRICT"), index=True, nullable=False
     )

@@ -1,8 +1,10 @@
 export interface UserProfile {
   id: string;
+  username: string;
   email: string;
   full_name: string;
   role: string;
+  must_change_password: boolean;
   branch_id: string | null;
   branch_name: string | null;
   can_view_all_branches: boolean;

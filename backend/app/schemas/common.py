@@ -6,17 +6,29 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    username: str = Field(min_length=1, description="Username or email address")
     password: str = Field(min_length=1)
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(min_length=1)
+    new_password: str = Field(min_length=8, description="New password (minimum 8 characters)")
+
+
+class ChangePasswordResponse(BaseModel):
+    status: str
+    message: str
 
 
 class UserProfile(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
+    username: str
     email: str
     full_name: str
     role: str
+    must_change_password: bool = False
     branch_id: UUID | None = None
     branch_name: str | None = None
     can_view_all_branches: bool = False

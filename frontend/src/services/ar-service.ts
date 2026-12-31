@@ -23,8 +23,16 @@ export const arService = {
     return data;
   },
 
-  async login(email: string, password: string): Promise<TokenResponse> {
-    const { data } = await apiClient.post<TokenResponse>("/auth/login", { email, password });
+  async login(username: string, password: string): Promise<TokenResponse> {
+    const { data } = await apiClient.post<TokenResponse>("/auth/login", { username, password });
+    return data;
+  },
+
+  async changePassword(current_password: string, new_password: string): Promise<{ status: string; message: string }> {
+    const { data } = await apiClient.post<{ status: string; message: string }>("/auth/change-password", {
+      current_password,
+      new_password,
+    });
     return data;
   },
 

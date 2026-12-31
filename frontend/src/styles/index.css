@@ -5,13 +5,15 @@
 @layer base {
   html,
   body {
-    @apply bg-navy-900 text-slate-100 font-sans;
+    @apply bg-navy-900 text-slate-100 font-sans overflow-x-hidden;
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
   }
 
   /* Subtle dark scrollbars */
   ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 6px;
+    height: 6px;
   }
   ::-webkit-scrollbar-track {
     background: #0b1120;
@@ -23,4 +25,8 @@
   ::-webkit-scrollbar-thumb:hover {
     background: #2b3b5e;
   }
+}
+
+.safe-pb {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }

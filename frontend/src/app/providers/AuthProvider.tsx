@@ -7,7 +7,8 @@ interface AuthContextValue {
   user: UserProfile | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (username: string, password: string) => Promise<void>;
+  refreshUser: () => Promise<void>;
   logout: () => void;
 }
 
@@ -16,6 +17,11 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+
+  const refreshUser = async () => {
+    const profile = await arService.me();
+    setUser(profile);
+  };
 
   useEffect(() => {
     const token = localStorage.getItem(TOKEN_STORAGE_KEY);
@@ -39,8 +45,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("psm-ar-unauthorized", onUnauthorized);
   }, []);
 
-  const login = async (email: string, password: string) => {
-    const res = await arService.login(email, password);
+  const login = async (username: string, password: string) => {
+    const res = await arService.login(username, password);
     localStorage.setItem(TOKEN_STORAGE_KEY, res.access_token);
     setUser(res.user);
   };
@@ -57,6 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isLoading,
         isAuthenticated: Boolean(user),
         login,
+        refreshUser,
         logout,
       }}
     >

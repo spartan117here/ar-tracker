@@ -46,3 +46,13 @@ def test_webhook_auth_helpers():
     sig = "sha256=" + hmac.new(b"my-secret", body, hashlib.sha256).hexdigest()
     assert verify_webhook_signature(body, sig, "my-secret") is True
     assert verify_webhook_signature(body, "sha256=invalid", "my-secret") is False
+
+
+def test_login_and_change_password_schemas():
+    from app.schemas.common import ChangePasswordRequest, LoginRequest
+
+    req = LoginRequest(username="psm_ar_tracker", password="initial_password")
+    assert req.username == "psm_ar_tracker"
+
+    cp = ChangePasswordRequest(current_password="old", new_password="NewStrongPassword1!")
+    assert len(cp.new_password) >= 8

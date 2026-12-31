@@ -38,11 +38,19 @@ class Settings(BaseSettings):
     DB_POOL_SIZE: int = 10
     DB_MAX_OVERFLOW: int = 20
     DB_POOL_PRE_PING: bool = True
+    DB_SSL_MODE: str = ""  # Optional: e.g. 'require' for public TCP proxy; leave empty for Railway private network
 
     # Security / JWT
     JWT_SECRET: str = "insecure-dev-secret-change-in-production"
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+
+    # Initial bootstrap administrator (env-configurable; leave password empty in git-tracked prod config)
+    INITIAL_ADMIN_USERNAME: str = ""
+    INITIAL_ADMIN_EMAIL: str = ""
+    INITIAL_ADMIN_PASSWORD: str = ""
+    INITIAL_ADMIN_FULL_NAME: str = "PSM Administrator"
+    INITIAL_ADMIN_FORCE_PASSWORD_CHANGE: bool = True
 
     # CORS
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
