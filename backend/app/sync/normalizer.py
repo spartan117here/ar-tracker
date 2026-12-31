@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
-from app.utils.datetime_utils import parse_timestamp
+from app.utils.datetime_utils import ASIA_KOLKATA, parse_timestamp
 
 _RECIPIENT_HEADER_RE = re.compile(
     r"^recipient\s+(\d+)(?:\s+(status|issue\s*date|response\s*date|comment|settings))?$",
@@ -134,7 +134,7 @@ def normalize_sheet_row(
     total_recipients = _clean_int(_get_field(row, "Total Recipients", "total_recipients"))
 
     submitted_raw = _get_field(row, "Timestamp", "Submitted At", "submitted_at")
-    submitted_at, ts_warn = parse_timestamp(submitted_raw)
+    submitted_at, ts_warn = parse_timestamp(submitted_raw, default_tz=ASIA_KOLKATA)
     if ts_warn:
         warnings.append(f"Timestamp: {ts_warn}")
 
@@ -174,11 +174,11 @@ def normalize_sheet_row(
             data.get("settings"), slot_num, warnings
         )
 
-        issue_date, issue_warn = parse_timestamp(data.get("issue_date"))
+        issue_date, issue_warn = parse_timestamp(data.get("issue_date"), default_tz=ASIA_KOLKATA)
         if issue_warn:
             warnings.append(f"Recipient {slot_num} Issue Date: {issue_warn}")
 
-        response_date, resp_warn = parse_timestamp(data.get("response_date"))
+        response_date, resp_warn = parse_timestamp(data.get("response_date"), default_tz=ASIA_KOLKATA)
         if resp_warn:
             warnings.append(f"Recipient {slot_num} Response Date: {resp_warn}")
 
